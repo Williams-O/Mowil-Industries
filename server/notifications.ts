@@ -245,8 +245,20 @@ async function sendNotificationEmail(event: EnquiryNotificationEvent): Promise<v
         }),
         signal: AbortSignal.timeout(8000),
       });
+      const responseData = (await response.json().catch(() => null)) as
+        | { id?: string; name?: string; message?: string }
+        | null;
+
       if (!response.ok) {
-        console.warn(`Resend email delivery failed (${response.status}) for ${event.referenceCode}`);
+        const errCode = responseData?.name ? ` ${responseData.name}` : '';
+        const errMessage = responseData?.message ? `: ${responseData.message}` : '';
+        console.warn(
+          `Resend email delivery failed (${response.status}${errCode})${errMessage} for ${event.referenceCode}`
+        );
+      } else {
+        console.log(
+          `Resend email accepted (id: ${responseData?.id || 'unknown'}) for ${event.referenceCode}`
+        );
       }
     } catch {
       console.warn(`Resend email request failed for ${event.referenceCode}`);
