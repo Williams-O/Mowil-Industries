@@ -6,6 +6,7 @@ import dotenv from 'dotenv';
 import express, { NextFunction, Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import multer from 'multer';
+import { dispatchEnquiryNotifications } from './server/notifications';
 
 dotenv.config();
 
@@ -140,27 +141,6 @@ const insertContactStmt = db.prepare(`
     message, status, privacy_acknowledged
   ) VALUES (?, ?, ?, ?, ?, ?, ?, 'New', ?)
 `);
-
-async function notifyWebhookIfConfigured(eventType: string, referenceCode: string, category: string) {
-  const webhookUrl = process.env.NOTIFICATION_WEBHOOK_URL;
-  if (!webhookUrl) return;
-  try {
-    const parsed = new URL(webhookUrl);
-    if (parsed.protocol !== 'https:') return;
-    await fetch(parsed.toString(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        event: eventType,
-        referenceCode,
-        category,
-        timestamp: new Date().toISOString(),
-      }),
-    });
-  } catch {
-    // Fail silently so notification outage never blocks verified client intake
-  }
-}
 
 async function startServer() {
   const app = express();
@@ -309,7 +289,18 @@ async function startServer() {
         1
       );
 
-      await notifyWebhookIfConfigured('rfq.submitted', referenceCode, serviceCategory);
+      dispatchEnquiryNotifications({
+        type: 'rfq.submitted',
+        referenceCode,
+        createdAt,
+        fullName,
+        organisation,
+        email,
+        phone,
+        serviceCategory,
+        description,
+        attachmentOriginalName: originalFileName,
+      });
 
       res.status(201).json({
         success: true,
@@ -376,7 +367,15 @@ async function startServer() {
       1
     );
 
-    await notifyWebhookIfConfigured('contact.submitted', referenceCode, subjectCategory);
+    dispatchEnquiryNotifications({
+      type: 'contact.submitted',
+      referenceCode,
+      createdAt,
+      fullName,
+      email,
+      subjectCategory,
+      message,
+    });
 
     res.status(201).json({
       success: true,

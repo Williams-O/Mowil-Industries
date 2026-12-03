@@ -23,6 +23,22 @@ npm run dev
 
 The server listens on `http://localhost:3000`.
 
+## Notifications & Secrets Setup (AI Studio / Production)
+
+Add these credentials in AI Studio **Settings → Secrets** (or your server `.env` file, never in client code):
+
+### 1. Email Notifications (Resend or SMTP)
+- **Resend (Recommended)**: Sign up at [resend.com](https://resend.com), open **API Keys → Create API Key**, verify your domain, and set:
+  - `RESEND_API_KEY`
+  - `NOTIFICATION_FROM_EMAIL` (e.g., `notifications@mowilindustries.com`)
+  - `NOTIFICATION_TO_EMAIL` (your company procurement inbox)
+- **SMTP Alternative**: If using Google Workspace, Zoho Mail, or hosting cPanel mail instead of Resend, leave `RESEND_API_KEY` blank and set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `NOTIFICATION_FROM_EMAIL`, and `NOTIFICATION_TO_EMAIL`.
+
+### 2. Optional Signed Webhook (`NOTIFICATION_WEBHOOK_URL` & `NOTIFICATION_WEBHOOK_SECRET`)
+- **Webhook URL**: Provided by the automation tool or endpoint receiving alerts (e.g., Zapier Webhooks, Make, n8n, or your own HTTPS API).
+- **Webhook Signing Secret**: Generate your own random secret locally (`openssl rand -hex 32`) and save the exact value as `NOTIFICATION_WEBHOOK_SECRET` in both AI Studio Secrets and your receiving service.
+- Each webhook POST includes `X-Mowil-Timestamp` and `X-Mowil-Signature` (`t=<unix_ts>,v1=<hmac_sha256_hex>`), computed as `HMAC-SHA256(secret, "<timestamp>.<rawJsonBody>")`.
+
 ## Build & Verification
 
 ```bash
