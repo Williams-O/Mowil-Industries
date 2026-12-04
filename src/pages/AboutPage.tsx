@@ -85,7 +85,7 @@ export function AboutPage() {
 
             <div className="lg:col-span-6 space-y-2.5">
               <ImageWithFallback
-                src="/src/assets/images/about_corporate_briefing_1796288486481.jpg"
+                src="/src/assets/images/about_corporate_briefing_1796288486481.webp"
                 alt="Corporate procurement professionals reviewing technical specifications and supply documents"
                 aspectClass="aspect-[4/3]"
                 fallbackTitle="Corporate Procurement Briefing"

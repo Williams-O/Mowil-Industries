@@ -149,6 +149,28 @@ async function startServer() {
 
   app.use(express.json({ limit: '100kb' }));
 
+  app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+    const parseErr = err as { type?: string; status?: number };
+    if (
+      err instanceof SyntaxError &&
+      parseErr.status === 400 &&
+      ('body' in err || parseErr.type === 'entity.parse.failed')
+    ) {
+      res.status(400).json({ success: false, error: 'Invalid JSON payload.' });
+      return;
+    }
+    if (parseErr?.type === 'entity.too.large' || parseErr?.status === 413) {
+      res.status(413).json({ success: false, error: 'Request payload exceeds size limit.' });
+      return;
+    }
+    if (req.path.startsWith('/api/')) {
+      console.error('Unhandled API middleware error on', req.path);
+      res.status(500).json({ success: false, error: 'Internal server error.' });
+      return;
+    }
+    next(err);
+  });
+
   const submissionLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 15,
@@ -388,6 +410,11 @@ async function startServer() {
   // Block unknown /api routes with JSON 404
   app.use('/api/*', (_req: Request, res: Response) => {
     res.status(404).json({ success: false, error: 'Endpoint not found.' });
+  });
+
+  app.use('/api', (err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    console.error('API route error:', err instanceof Error ? err.message : 'Unknown error');
+    res.status(500).json({ success: false, error: 'Internal server error.' });
   });
 
   if (!IS_PRODUCTION) {

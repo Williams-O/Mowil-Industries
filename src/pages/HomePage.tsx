@@ -26,7 +26,7 @@ export function HomePage() {
       <section className="relative bg-[#142A45] text-white overflow-hidden">
         <div className="absolute inset-0">
           <img
-            src="/src/assets/images/hero_industrial_logistics_1796288486487.jpg"
+            src="/src/assets/images/hero_industrial_logistics_1796288486487.webp"
             alt="International container port and industrial logistics terminal illustrating global supply coordination"
             loading="eager"
             decoding="sync"
