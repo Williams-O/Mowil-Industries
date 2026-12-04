@@ -23,6 +23,23 @@ const CONTACT_SUBJECTS = [
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const CONTACT_FIELD_ORDER: Array<{ key: keyof ContactErrors; id: string; label: string }> = [
+  { key: 'fullName', id: 'contact-name', label: 'Full Name' },
+  { key: 'email', id: 'contact-email', label: 'Email Address' },
+  { key: 'subjectCategory', id: 'contact-subject', label: 'Subject / Enquiry Category' },
+  { key: 'message', id: 'contact-message', label: 'Message' },
+  { key: 'privacyAcknowledged', id: 'contact-privacy', label: 'Privacy Notice Acknowledgement' },
+];
+
+function focusFieldById(fieldId: string) {
+  window.requestAnimationFrame(() => {
+    const element = document.getElementById(fieldId) as HTMLElement | null;
+    if (!element) return;
+    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    element.focus({ preventScroll: true });
+  });
+}
+
 export function ContactForm() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -32,6 +49,7 @@ export function ContactForm() {
   const [honeypot, setHoneypot] = useState('');
 
   const [errors, setErrors] = useState<ContactErrors>({});
+  const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<SubmissionApiResponse | null>(null);
@@ -56,13 +74,22 @@ export function ContactForm() {
     return next;
   };
 
+  const focusFirstInvalidField = (nextErrors: ContactErrors) => {
+    const firstInvalid = CONTACT_FIELD_ORDER.find((item) => Boolean(nextErrors[item.key]));
+    if (firstInvalid) {
+      focusFieldById(firstInvalid.id);
+    }
+  };
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitError(null);
+    setHasAttemptedSubmit(true);
 
     const validationErrors = validate();
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
+      focusFirstInvalidField(validationErrors);
       return;
     }
 
@@ -89,6 +116,7 @@ export function ContactForm() {
       if (!response.ok || !payload.success || !payload.referenceCode) {
         if (payload.fieldErrors) {
           setErrors(payload.fieldErrors);
+          focusFirstInvalidField(payload.fieldErrors);
         }
         setSubmitError(
           payload.error || 'Unable to send your enquiry at this time. Please check the fields and retry.'
@@ -103,6 +131,7 @@ export function ContactForm() {
       setMessage('');
       setPrivacyAcknowledged(false);
       setErrors({});
+      setHasAttemptedSubmit(false);
     } catch {
       setSubmitError('Network error while sending your message. Please try again.');
     } finally {
@@ -140,6 +169,8 @@ export function ContactForm() {
     );
   }
 
+  const activeErrorItems = CONTACT_FIELD_ORDER.filter((item) => Boolean(errors[item.key]));
+
   return (
     <form
       onSubmit={handleSubmit}
@@ -152,6 +183,35 @@ export function ContactForm() {
           For supplier introductions, partnership proposals, or general corporate enquiries.
         </p>
       </div>
+
+      {hasAttemptedSubmit && activeErrorItems.length > 0 && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="border border-red-300 bg-red-50 text-red-900 rounded-sm p-4 space-y-2 text-sm"
+        >
+          <div className="flex items-start gap-2.5 font-semibold">
+            <AlertCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              Please review and correct {activeErrorItems.length}{' '}
+              {activeErrorItems.length === 1 ? 'field' : 'fields'} below before sending:
+            </span>
+          </div>
+          <ul className="list-disc pl-8 space-y-1 text-xs sm:text-sm">
+            {activeErrorItems.map((item) => (
+              <li key={item.key}>
+                <button
+                  type="button"
+                  onClick={() => focusFieldById(item.id)}
+                  className="text-left underline hover:text-red-700 cursor-pointer"
+                >
+                  {item.label}: {errors[item.key]}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {submitError && (
         <div
@@ -185,6 +245,7 @@ export function ContactForm() {
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Your full name"
             aria-invalid={Boolean(errors.fullName)}
+            aria-describedby={errors.fullName ? 'contact-name-error' : undefined}
             className="w-full rounded-sm border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#202B36] placeholder:text-slate-400 focus:border-[#142A45]"
           />
         </FormField>
@@ -198,6 +259,7 @@ export function ContactForm() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="name@company.com"
             aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? 'contact-email-error' : undefined}
             className="w-full rounded-sm border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#202B36] placeholder:text-slate-400 focus:border-[#142A45]"
           />
         </FormField>
@@ -215,6 +277,7 @@ export function ContactForm() {
           value={subjectCategory}
           onChange={(e) => setSubjectCategory(e.target.value)}
           aria-invalid={Boolean(errors.subjectCategory)}
+          aria-describedby={errors.subjectCategory ? 'contact-subject-error' : undefined}
           className="w-full rounded-sm border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#202B36] focus:border-[#142A45]"
         >
           <option value="">Select enquiry subject...</option>
@@ -236,6 +299,7 @@ export function ContactForm() {
           onChange={(e) => setMessage(e.target.value)}
           placeholder="How can our team assist you?"
           aria-invalid={Boolean(errors.message)}
+          aria-describedby={errors.message ? 'contact-message-error' : undefined}
           className="w-full rounded-sm border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#202B36] placeholder:text-slate-400 focus:border-[#142A45]"
         />
       </FormField>
@@ -248,6 +312,7 @@ export function ContactForm() {
             checked={privacyAcknowledged}
             onChange={(e) => setPrivacyAcknowledged(e.target.checked)}
             aria-invalid={Boolean(errors.privacyAcknowledged)}
+            aria-describedby={errors.privacyAcknowledged ? 'contact-privacy-error' : undefined}
             className="mt-1 h-4 w-4 rounded-xs border-slate-300 text-[#142A45]"
           />
           <label htmlFor="contact-privacy" className="text-xs sm:text-sm text-[#5B6875] leading-relaxed">
@@ -262,7 +327,11 @@ export function ContactForm() {
           </label>
         </div>
         {errors.privacyAcknowledged && (
-          <p role="alert" className="flex items-start gap-1.5 text-xs font-medium text-red-700">
+          <p
+            id="contact-privacy-error"
+            role="alert"
+            className="flex items-start gap-1.5 text-xs font-medium text-red-700"
+          >
             <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{errors.privacyAcknowledged}</span>
           </p>

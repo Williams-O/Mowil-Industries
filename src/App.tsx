@@ -33,6 +33,9 @@ function ScrollToTop() {
   const { pathname, hash } = useLocation();
 
   useEffect(() => {
+    if (pathname === '/contact' && (hash === '#rfq' || hash === '#enquiry')) {
+      return;
+    }
     if (hash) {
       const target = document.getElementById(hash.slice(1));
       if (target) {

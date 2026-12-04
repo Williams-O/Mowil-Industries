@@ -29,7 +29,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-slate-200">
       <PageContainer>
-        <div className="flex items-center justify-between gap-6 lg:gap-8 h-[72px]">
+        <div className="flex items-center justify-between gap-6 xl:gap-8 h-[72px]">
           <Link
             to="/"
             className="flex items-center gap-2.5 text-[#142A45] whitespace-nowrap shrink-0 group"
@@ -58,7 +58,7 @@ export function SiteHeader() {
 
           <nav
             aria-label="Primary navigation"
-            className="hidden lg:flex items-center gap-5 xl:gap-6"
+            className="hidden xl:flex items-center gap-6"
           >
             {PRIMARY_NAV_ITEMS.map((item) => (
               <NavLink
@@ -66,7 +66,7 @@ export function SiteHeader() {
                 to={item.path}
                 end={item.path === '/'}
                 className={({ isActive }) =>
-                  `relative py-2 text-[13px] xl:text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
+                  `relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
                     isActive
                       ? 'text-[#142A45] font-semibold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-[#C6A15B]'
                       : 'text-[#5B6875] hover:text-[#142A45]'
@@ -92,7 +92,7 @@ export function SiteHeader() {
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-navigation-drawer"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-sm border border-slate-200 text-[#142A45] hover:bg-[#F3F6F9] transition-colors"
+              className="xl:hidden inline-flex items-center justify-center w-11 h-11 rounded-sm border border-slate-200 text-[#142A45] hover:bg-[#F3F6F9] transition-colors"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -103,7 +103,7 @@ export function SiteHeader() {
       {mobileMenuOpen && (
         <div
           id="mobile-navigation-drawer"
-          className="lg:hidden border-t border-slate-200 bg-white shadow-lg"
+          className="xl:hidden border-t border-slate-200 bg-white shadow-lg"
         >
           <PageContainer className="py-4">
             <nav aria-label="Mobile navigation" className="flex flex-col space-y-1">

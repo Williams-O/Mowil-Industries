@@ -25,6 +25,26 @@ interface FormErrors {
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^\+?[\d\s().-]{7,25}$/;
 
+const RFQ_FIELD_ORDER: Array<{ key: keyof FormErrors; id: string; label: string }> = [
+  { key: 'fullName', id: 'rfq-full-name', label: 'Full Name' },
+  { key: 'organisation', id: 'rfq-organisation', label: 'Organisation / Company' },
+  { key: 'email', id: 'rfq-email', label: 'Email Address' },
+  { key: 'phone', id: 'rfq-phone', label: 'Telephone Number' },
+  { key: 'serviceCategory', id: 'rfq-service', label: 'Service Category' },
+  { key: 'description', id: 'rfq-description', label: 'Requirement Description' },
+  { key: 'attachment', id: 'rfq-attachment', label: 'Specification / BOQ Attachment' },
+  { key: 'privacyAcknowledged', id: 'rfq-privacy', label: 'Privacy Notice Acknowledgement' },
+];
+
+function focusFieldById(fieldId: string) {
+  window.requestAnimationFrame(() => {
+    const element = document.getElementById(fieldId) as HTMLElement | null;
+    if (!element) return;
+    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    element.focus({ preventScroll: true });
+  });
+}
+
 export function RFQForm({ initialService = '' }: RFQFormProps) {
   const matchedService = SERVICE_CATEGORIES.find(
     (s) => s.title.toLowerCase() === initialService.toLowerCase()
@@ -41,6 +61,7 @@ export function RFQForm({ initialService = '' }: RFQFormProps) {
   const [honeypot, setHoneypot] = useState('');
 
   const [errors, setErrors] = useState<FormErrors>({});
+  const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<SubmissionApiResponse | null>(null);
@@ -94,14 +115,23 @@ export function RFQForm({ initialService = '' }: RFQFormProps) {
     return nextErrors;
   };
 
+  const focusFirstInvalidField = (nextErrors: FormErrors) => {
+    const firstInvalid = RFQ_FIELD_ORDER.find((item) => Boolean(nextErrors[item.key]));
+    if (firstInvalid) {
+      focusFieldById(firstInvalid.id);
+    }
+  };
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitError(null);
+    setHasAttemptedSubmit(true);
 
     const validationErrors = validateForm();
     setErrors(validationErrors);
 
     if (Object.keys(validationErrors).length > 0) {
+      focusFirstInvalidField(validationErrors);
       return;
     }
 
@@ -133,6 +163,7 @@ export function RFQForm({ initialService = '' }: RFQFormProps) {
       if (!response.ok || !payload.success || !payload.referenceCode) {
         if (payload.fieldErrors) {
           setErrors(payload.fieldErrors);
+          focusFirstInvalidField(payload.fieldErrors);
         }
         setSubmitError(
           payload.error || 'We could not process your RFQ submission. Please check the form and try again.'
@@ -150,6 +181,7 @@ export function RFQForm({ initialService = '' }: RFQFormProps) {
       setAttachment(null);
       setPrivacyAcknowledged(false);
       setErrors({});
+      setHasAttemptedSubmit(false);
     } catch {
       setSubmitError(
         'Network error while submitting your Request for Quotation. Please verify your connection and retry.'
@@ -208,6 +240,8 @@ export function RFQForm({ initialService = '' }: RFQFormProps) {
     );
   }
 
+  const activeErrorItems = RFQ_FIELD_ORDER.filter((item) => Boolean(errors[item.key]));
+
   return (
     <form
       onSubmit={handleSubmit}
@@ -223,6 +257,35 @@ export function RFQForm({ initialService = '' }: RFQFormProps) {
           review.
         </p>
       </div>
+
+      {hasAttemptedSubmit && activeErrorItems.length > 0 && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="border border-red-300 bg-red-50 text-red-900 rounded-sm p-4 space-y-2 text-sm"
+        >
+          <div className="flex items-start gap-2.5 font-semibold">
+            <AlertCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              Please review and correct {activeErrorItems.length}{' '}
+              {activeErrorItems.length === 1 ? 'field' : 'fields'} below before submitting:
+            </span>
+          </div>
+          <ul className="list-disc pl-8 space-y-1 text-xs sm:text-sm">
+            {activeErrorItems.map((item) => (
+              <li key={item.key}>
+                <button
+                  type="button"
+                  onClick={() => focusFieldById(item.id)}
+                  className="text-left underline hover:text-red-700 cursor-pointer"
+                >
+                  {item.label}: {errors[item.key]}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {submitError && (
         <div
@@ -257,6 +320,7 @@ export function RFQForm({ initialService = '' }: RFQFormProps) {
             onChange={(e) => setFullName(e.target.value)}
             placeholder="e.g. Chinedu Okafor"
             aria-invalid={Boolean(errors.fullName)}
+            aria-describedby={errors.fullName ? 'rfq-full-name-error' : undefined}
             className="w-full rounded-sm border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#202B36] placeholder:text-slate-400 focus:border-[#142A45]"
           />
         </FormField>
@@ -276,6 +340,7 @@ export function RFQForm({ initialService = '' }: RFQFormProps) {
             onChange={(e) => setOrganisation(e.target.value)}
             placeholder="Company, Ministry, or NGO name"
             aria-invalid={Boolean(errors.organisation)}
+            aria-describedby={errors.organisation ? 'rfq-organisation-error' : 'rfq-organisation-hint'}
             className="w-full rounded-sm border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#202B36] placeholder:text-slate-400 focus:border-[#142A45]"
           />
         </FormField>
@@ -289,6 +354,7 @@ export function RFQForm({ initialService = '' }: RFQFormProps) {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="name@organisation.com"
             aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? 'rfq-email-error' : undefined}
             className="w-full rounded-sm border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#202B36] placeholder:text-slate-400 focus:border-[#142A45]"
           />
         </FormField>
@@ -308,6 +374,7 @@ export function RFQForm({ initialService = '' }: RFQFormProps) {
             onChange={(e) => setPhone(e.target.value)}
             placeholder="+234 ..."
             aria-invalid={Boolean(errors.phone)}
+            aria-describedby={errors.phone ? 'rfq-phone-error' : 'rfq-phone-hint'}
             className="w-full rounded-sm border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#202B36] placeholder:text-slate-400 focus:border-[#142A45]"
           />
         </FormField>
@@ -325,6 +392,7 @@ export function RFQForm({ initialService = '' }: RFQFormProps) {
           value={serviceCategory}
           onChange={(e) => setServiceCategory(e.target.value)}
           aria-invalid={Boolean(errors.serviceCategory)}
+          aria-describedby={errors.serviceCategory ? 'rfq-service-error' : undefined}
           className="w-full rounded-sm border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#202B36] focus:border-[#142A45]"
         >
           <option value="">Select an approved service category...</option>
@@ -352,6 +420,7 @@ export function RFQForm({ initialService = '' }: RFQFormProps) {
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Specify items, technical standards, quantities, and preferred delivery location..."
           aria-invalid={Boolean(errors.description)}
+          aria-describedby={errors.description ? 'rfq-description-error' : 'rfq-description-hint'}
           className="w-full rounded-sm border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#202B36] placeholder:text-slate-400 focus:border-[#142A45]"
         />
       </FormField>
@@ -376,6 +445,7 @@ export function RFQForm({ initialService = '' }: RFQFormProps) {
             checked={privacyAcknowledged}
             onChange={(e) => setPrivacyAcknowledged(e.target.checked)}
             aria-invalid={Boolean(errors.privacyAcknowledged)}
+            aria-describedby={errors.privacyAcknowledged ? 'rfq-privacy-error' : undefined}
             className="mt-1 h-4 w-4 rounded-xs border-slate-300 text-[#142A45]"
           />
           <label htmlFor="rfq-privacy" className="text-xs sm:text-sm text-[#5B6875] leading-relaxed">
@@ -390,7 +460,11 @@ export function RFQForm({ initialService = '' }: RFQFormProps) {
           </label>
         </div>
         {errors.privacyAcknowledged && (
-          <p role="alert" className="flex items-start gap-1.5 text-xs font-medium text-red-700">
+          <p
+            id="rfq-privacy-error"
+            role="alert"
+            className="flex items-start gap-1.5 text-xs font-medium text-red-700"
+          >
             <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{errors.privacyAcknowledged}</span>
           </p>

@@ -27,6 +27,10 @@ export function validateAttachmentFile(file: File): string | undefined {
     return 'Unsupported file type. Allowed formats: PDF, DOCX, XLSX, JPG, PNG.';
   }
 
+  if (file.size === 0) {
+    return 'The selected file is empty (0 bytes). Please upload a valid non-empty document.';
+  }
+
   if (file.size > MAX_FILE_SIZE_BYTES) {
     return 'Attachment exceeds the 10 MB file size limit.';
   }
@@ -70,6 +74,7 @@ export function FileUpload({ id, file, error, onFileChange }: FileUploadProps) {
           type="file"
           accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png"
           onChange={handleSelect}
+          aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : `${id}-hint`}
           className="sr-only"
         />
@@ -89,13 +94,13 @@ export function FileUpload({ id, file, error, onFileChange }: FileUploadProps) {
             </div>
             <label
               htmlFor={id}
-              className="inline-flex items-center justify-center px-4 py-2 text-xs font-semibold text-[#142A45] bg-white border border-slate-300 rounded-sm hover:border-[#142A45] cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 text-xs font-semibold text-[#142A45] bg-white border border-slate-300 rounded-sm hover:border-[#142A45] cursor-pointer whitespace-nowrap shrink-0"
             >
               Choose File
             </label>
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-sm px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-sm px-3.5 py-2">
             <div className="min-w-0">
               <p className="text-sm font-medium text-[#142A45] truncate">{file.name}</p>
               <p className="text-xs text-[#5B6875] tabular-nums">
@@ -106,7 +111,7 @@ export function FileUpload({ id, file, error, onFileChange }: FileUploadProps) {
               type="button"
               onClick={clearFile}
               aria-label="Remove attached file"
-              className="inline-flex items-center justify-center w-8 h-8 rounded-sm text-[#5B6875] hover:text-red-700 hover:bg-red-50 transition-colors"
+              className="inline-flex items-center justify-center w-11 h-11 shrink-0 rounded-sm text-[#5B6875] hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>

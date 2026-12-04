@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { SeoManager } from '../components/layout/SeoManager';
 import { PageContainer } from '../components/layout/PageContainer';
@@ -12,6 +12,7 @@ export function ContactPage() {
   const [searchParams] = useSearchParams();
   const { hash } = useLocation();
   const initialService = searchParams.get('service') || '';
+  const rfqSectionRef = useRef<HTMLElement>(null);
 
   const [activeTab, setActiveTab] = useState<'rfq' | 'contact'>(
     hash === '#enquiry' ? 'contact' : 'rfq'
@@ -24,6 +25,15 @@ export function ContactPage() {
       setActiveTab('rfq');
     }
   }, [hash, initialService]);
+
+  useEffect(() => {
+    if (hash === '#rfq' || hash === '#enquiry') {
+      const rafId = window.requestAnimationFrame(() => {
+        rfqSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+  }, [hash]);
 
   return (
     <>
@@ -44,21 +54,23 @@ export function ContactPage() {
         </PageContainer>
       </section>
 
-      <section id="rfq" className="py-16 sm:py-20 bg-[#F3F6F9]">
+      <section id="rfq" ref={rfqSectionRef} className="py-16 sm:py-20 bg-[#F3F6F9]">
         <PageContainer>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             <div className="lg:col-span-8 space-y-6">
               <div
                 role="tablist"
                 aria-label="Enquiry form type"
-                className="inline-flex p-1 bg-white border border-slate-200 rounded-sm gap-1"
+                className="flex flex-col sm:inline-flex sm:flex-row w-full sm:w-auto p-1 bg-white border border-slate-200 rounded-sm gap-1"
               >
                 <button
+                  id="tab-rfq"
                   type="button"
                   role="tab"
                   aria-selected={activeTab === 'rfq'}
+                  aria-controls="panel-rfq"
                   onClick={() => setActiveTab('rfq')}
-                  className={`px-4 py-2.5 text-sm font-semibold rounded-xs transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`inline-flex items-center justify-center min-h-[44px] w-full sm:w-auto px-4 py-2.5 text-sm font-semibold rounded-xs transition-colors sm:whitespace-nowrap cursor-pointer ${
                     activeTab === 'rfq'
                       ? 'bg-[#142A45] text-white'
                       : 'text-[#5B6875] hover:text-[#142A45]'
@@ -67,11 +79,13 @@ export function ContactPage() {
                   Request for Quotation (RFQ)
                 </button>
                 <button
+                  id="tab-contact"
                   type="button"
                   role="tab"
                   aria-selected={activeTab === 'contact'}
+                  aria-controls="panel-contact"
                   onClick={() => setActiveTab('contact')}
-                  className={`px-4 py-2.5 text-sm font-semibold rounded-xs transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`inline-flex items-center justify-center min-h-[44px] w-full sm:w-auto px-4 py-2.5 text-sm font-semibold rounded-xs transition-colors sm:whitespace-nowrap cursor-pointer ${
                     activeTab === 'contact'
                       ? 'bg-[#142A45] text-white'
                       : 'text-[#5B6875] hover:text-[#142A45]'
@@ -82,9 +96,13 @@ export function ContactPage() {
               </div>
 
               {activeTab === 'rfq' ? (
-                <RFQForm initialService={initialService} />
+                <div id="panel-rfq" role="tabpanel" aria-labelledby="tab-rfq">
+                  <RFQForm initialService={initialService} />
+                </div>
               ) : (
-                <ContactForm />
+                <div id="panel-contact" role="tabpanel" aria-labelledby="tab-contact">
+                  <ContactForm />
+                </div>
               )}
             </div>
 

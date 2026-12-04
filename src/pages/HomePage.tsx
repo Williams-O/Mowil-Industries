@@ -223,7 +223,7 @@ export function HomePage() {
             description="A transparent five-stage path from initial requirement intake through confirmed delivery handover."
           />
 
-          <div className="mt-10 grid grid-cols-1 md:grid-cols-5 gap-4 lg:gap-5">
+          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 lg:gap-5">
             {PROCESS_STAGES.map((stage) => (
               <div
                 key={stage.step}
